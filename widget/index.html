@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stockology Securities - Chatbot Demo</title>
+<style>
+  :root { --g:#16a34a; --gd:#15803d; --gl:#dcfce7; --ink:#0f172a; --mut:#64748b; --bg:#f8fafc; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  /* Demo host page (remove when embedding on the real site) */
+  .demo { max-width:760px; margin:0 auto; padding:64px 24px; }
+  .demo h1 { font-size:28px; margin:0 0 8px; }
+  .demo p { color:var(--mut); line-height:1.6; }
+
+  /* ===== Chat widget ===== */
+  #sk-launch { position:fixed; right:20px; bottom:20px; width:60px; height:60px; border-radius:50%; border:0; background:var(--g); color:#fff; cursor:pointer; box-shadow:0 6px 20px rgba(22,163,74,.45); display:flex; align-items:center; justify-content:center; z-index:9998; }
+  #sk-launch:hover { background:var(--gd); }
+  #sk-launch svg { width:28px; height:28px; }
+  #sk-win { position:fixed; right:20px; bottom:94px; width:370px; max-width:calc(100vw - 24px); height:560px; max-height:calc(100vh - 110px); background:#fff; border-radius:16px; box-shadow:0 12px 40px rgba(15,23,42,.25); display:none; flex-direction:column; overflow:hidden; z-index:9999; }
+  #sk-win.open { display:flex; }
+  .sk-head { background:var(--g); color:#fff; padding:14px 16px; display:flex; align-items:center; gap:10px; }
+  .sk-av { width:36px; height:36px; border-radius:50%; background:#fff; color:var(--g); font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .sk-ht { flex:1; line-height:1.2; }
+  .sk-ht b { font-size:15px; display:block; }
+  .sk-ht span { font-size:12px; opacity:.9; }
+  .sk-lang, .sk-x { background:rgba(255,255,255,.18); color:#fff; border:0; border-radius:8px; padding:5px 9px; font-size:12px; cursor:pointer; }
+  .sk-x { font-size:16px; padding:3px 9px; }
+  #sk-body { flex:1; overflow-y:auto; padding:14px; background:#f1f5f9; display:flex; flex-direction:column; gap:8px; }
+  .sk-m { max-width:86%; padding:9px 12px; border-radius:14px; font-size:14px; line-height:1.5; word-wrap:break-word; }
+  .sk-m a { color:var(--gd); }
+  .sk-bot { background:#fff; align-self:flex-start; border-bottom-left-radius:4px; box-shadow:0 1px 2px rgba(0,0,0,.06); }
+  .sk-usr { background:var(--g); color:#fff; align-self:flex-end; border-bottom-right-radius:4px; }
+  .sk-chips { display:flex; flex-wrap:wrap; gap:6px; align-self:flex-start; max-width:96%; }
+  .sk-chip { border:1px solid var(--g); color:var(--gd); background:#fff; border-radius:999px; padding:6px 11px; font-size:13px; cursor:pointer; }
+  .sk-chip:hover { background:var(--gl); }
+  .sk-typing { display:flex; gap:4px; padding:12px; }
+  .sk-typing i { width:7px; height:7px; border-radius:50%; background:#94a3b8; animation:b 1s infinite; }
+  .sk-typing i:nth-child(2){ animation-delay:.15s } .sk-typing i:nth-child(3){ animation-delay:.3s }
+  @keyframes b { 0%,60%,100%{transform:translateY(0);opacity:.5} 30%{transform:translateY(-4px);opacity:1} }
+  .sk-form { background:#fff; border-radius:12px; padding:12px; align-self:flex-start; width:88%; box-shadow:0 1px 2px rgba(0,0,0,.06); display:flex; flex-direction:column; gap:8px; }
+  .sk-form input { border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; font-size:14px; }
+  .sk-form button { background:var(--g); color:#fff; border:0; border-radius:8px; padding:9px; font-size:14px; cursor:pointer; }
+  .sk-foot { border-top:1px solid #e2e8f0; padding:10px; display:flex; gap:8px; background:#fff; }
+  .sk-foot input { flex:1; border:1px solid #cbd5e1; border-radius:999px; padding:9px 14px; font-size:14px; outline:none; }
+  .sk-foot input:focus { border-color:var(--g); }
+  .sk-foot button { background:var(--g); border:0; color:#fff; border-radius:50%; width:40px; height:40px; cursor:pointer; }
+  .sk-disc { font-size:10.5px; color:var(--mut); text-align:center; padding:0 10px 8px; background:#fff; line-height:1.4; }
+</style>
+</head>
+<body>
+
+<div class="demo">
+  <h1>Stockology Securities - Chatbot Demo</h1>
+  <p>Ye ek demo page hai. Neeche right corner mein green chat button dabaiye. Real website par lagane ke liye sirf <code>&lt;style&gt;</code> aur <code>&lt;script&gt;</code> ka hissa (widget code) copy karna hai.</p>
+</div>
+
+<button id="sk-launch" aria-label="Open chat">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+</button>
+
+<div id="sk-win" role="dialog" aria-label="Stockology chat">
+  <div class="sk-head">
+    <div class="sk-av">S</div>
+    <div class="sk-ht"><b>Stockology Assistant</b><span>AI assistant &middot; एआई असिस्टेंट</span></div>
+    <button class="sk-lang" id="sk-lang" title="Language">हिन्दी / EN</button>
+    <button class="sk-x" id="sk-close" aria-label="Close">&times;</button>
+  </div>
+  <div id="sk-body"></div>
+  <form class="sk-foot" id="sk-form">
+    <input id="sk-in" type="text" placeholder="Type here / यहाँ लिखें..." autocomplete="off" maxlength="300">
+    <button type="submit" aria-label="Send">&#10148;</button>
+  </form>
+  <div class="sk-disc">Ye assistant sirf general jaankari deta hai, investment advice nahi. Securities market mein investment par market risk hota hai.</div>
+</div>
+
+<script>
+(function () {
+  /* ================= CONFIG ================= */
+  var CONFIG = {
+    ticketWebhook: "",          // e.g. "https://your-server.com/api/tickets" (POST JSON). Khaali = sirf console mein log.
+    liveAgentUrl: "",           // optional: live chat / WhatsApp link, e.g. "https://wa.me/91XXXXXXXXXX"
+    phone: "07314258021",
+    email: "info@stockologysecurities.com",
+    address: "111 Krishna Business Centre, PU-4, Vijay Nagar, Indore 452010, Madhya Pradesh",
+    site: "https://stockologysecurities.com/",
+    defaultLang: "hi"           // "hi" = Hinglish, "en" = English
+  };
+
+  /* ================= KNOWLEDGE BASE =================
+     Har intent: keywords (phrase = zyada weight), reply {en, hi}, optional chips.
+     Sirf wahi facts jo website par hain. Fees/numbers mat jodiye jab tak confirm na ho. */
+  var KB = {
+    greet: {
+      kw: ["hi","hello","hey","namaste","namaskar","good morning","good evening"],
+      en: "Hello! Welcome to Stockology Securities. How can I help you today?",
+      hi: "Namaste! Stockology Securities mein aapka swagat hai. Main aapki kya madad kar sakta hoon?",
+      chips: ["demat","brokerage","services","contact"]
+    },
+    about: {
+      kw: ["about","who are you","company","kaun","about us","stockology kya","kya hai stockology"],
+      en: "Stockology Securities Private Limited is an Indian stock broker based in Indore. It does client-based trading only (no proprietary trading).",
+      hi: "Stockology Securities Private Limited Indore ki ek Indian stock broker company hai. Ye sirf client-based trading karti hai (proprietary trading nahi)."
+    },
+    sebi: {
+      kw: ["sebi","registered","registration","licence","license","nse","bse","legit","genuine","trusted","bharosa","real"],
+      en: "Stockology Securities is SEBI registered (INZ000326233) and a member of NSE (90434) and BSE (3316). You can verify this on the SEBI website.",
+      hi: "Stockology Securities SEBI registered hai (INZ000326233) aur NSE (90434) tatha BSE (3316) ki member hai. Aap SEBI ki website par verify kar sakte hain."
+    },
+    services: {
+      kw: ["services","products","segments","equity","futures","options","f&o","fno","etf","intraday","delivery","kya kya","kaun si services","trading"],
+      en: "We offer: Equity (delivery &amp; intraday), Futures, Options, ETFs (index &amp; gold), IPO applications, and Equity &amp; Stock SIP.",
+      hi: "Hamari services: Equity (delivery aur intraday), Futures, Options, ETFs (index aur gold), IPO applications, aur Equity &amp; Stock SIP.",
+      chips: ["ipo","sip","demat"]
+    },
+    demat: {
+      kw: ["demat","open account","account open","account kholna","khata","kyc","register","sign up","signup","new account","account khulwana","trading account"],
+      en: "You can open a demat &amp; trading account via the <b>Open Demat Account</b> button on our website (<a href='{site}' target='_blank' rel='noopener'>stockologysecurities.com</a>). Keep your PAN, Aadhaar and bank details ready. Want a callback from our team?",
+      hi: "Demat aur trading account kholne ke liye hamari website (<a href='{site}' target='_blank' rel='noopener'>stockologysecurities.com</a>) par <b>Open Demat Account</b> button dabaiye. PAN, Aadhaar aur bank details taiyaar rakhiye. Kya aap chahte hain ki hamari team aapko call kare?",
+      chips: ["callback","brokerage"]
+    },
+    brokerage: {
+      kw: ["brokerage","charges","charge","fees","fee","cost","price","pricing","kitna","shulk","zero brokerage","lowest brokerage","amc"],
+      en: "Stockology advertises <b>zero brokerage</b> and the lowest brokerage, but exact charges depend on the segment and plan. Please contact our team for the current charge sheet.",
+      hi: "Stockology <b>zero brokerage</b> aur lowest brokerage advertise karta hai, lekin exact charges segment aur plan par depend karte hain. Current charge sheet ke liye kripya hamari team se sampark karein.",
+      chips: ["callback","contact"]
+    },
+    ipo: {
+      kw: ["ipo","apply ipo","allotment","public issue","ipo kaise"],
+      en: "You can apply for IPOs through our <b>IPO Investments</b> section on the website or the mobile app. Log in and choose an open IPO to apply.",
+      hi: "IPO ke liye website ke <b>IPO Investments</b> section ya mobile app se apply kar sakte hain. Login karke koi open IPO chuniye aur apply kijiye."
+    },
+    sip: {
+      kw: ["sip","systematic","mutual fund","mutual funds","regular invest","monthly invest","stock sip"],
+      en: "We offer <b>Equity &amp; Stock SIP</b>, so you can invest a fixed amount regularly. Log in to the app or web dashboard to set it up.",
+      hi: "Hum <b>Equity &amp; Stock SIP</b> dete hain, jisme aap har mahine fixed amount invest kar sakte hain. App ya web dashboard mein login karke set up kijiye."
+    },
+    app: {
+      kw: ["app","download","android","iphone","ios","play store","app store","platform","web trading","login","log in","dashboard","mobile app"],
+      en: "Our trading app is available on Android (Google Play) and iOS (App Store). There is also a web dashboard with market data, watchlist, orders and portfolio. See <b>Mobile &amp; Online Trading App</b> on our <a href='{site}' target='_blank' rel='noopener'>website</a>.",
+      hi: "Hamara trading app Android (Google Play) aur iOS (App Store) par available hai. Web dashboard bhi hai jisme market data, watchlist, orders aur portfolio milta hai. <a href='{site}' target='_blank' rel='noopener'>Website</a> par <b>Mobile &amp; Online Trading App</b> dekhiye."
+    },
+    funds: {
+      kw: ["fund transfer","add money","add fund","withdraw","withdrawal","payout","upi","deposit","paisa","paise","money transfer","funds"],
+      en: "For adding or withdrawing funds, see <b>Fund Transfer</b> under Services on our <a href='{site}' target='_blank' rel='noopener'>website</a> or in the app. For a specific transaction issue, please contact support.",
+      hi: "Paise add ya withdraw karne ke liye <a href='{site}' target='_blank' rel='noopener'>website</a> ya app mein Services ke andar <b>Fund Transfer</b> dekhiye. Kisi transaction ki dikkat ho to support se sampark karein.",
+      chips: ["contact"]
+    },
+    contact: {
+      kw: ["contact","phone","call","email","mail","address","support","number","office","location","kahan","pata","reach"],
+      en: "<b>Stockology Securities</b><br>Phone: <a href='tel:{phone}'>{phone}</a><br>Email: <a href='mailto:{email}'>{email}</a><br>Address: {address}<br>Hours: Mon-Fri 8:30 am-7:00 pm, Sat 10:00 am-5:00 pm.",
+      hi: "<b>Stockology Securities</b><br>Phone: <a href='tel:{phone}'>{phone}</a><br>Email: <a href='mailto:{email}'>{email}</a><br>Pata: {address}<br>Samay: Somvar-Shukravar subah 8:30 se shaam 7:00, Shanivar subah 10:00 se shaam 5:00."
+    },
+    hours: {
+      kw: ["timing","timings","hours","working hours","kab tak","office time","open hai","khula","time kya"],
+      en: "Our support hours are Mon-Fri 8:30 am-7:00 pm and Sat 10:00 am-5:00 pm. We're closed on Sundays.",
+      hi: "Support ka samay: Somvar se Shukravar subah 8:30 se shaam 7:00 tak, aur Shanivar subah 10:00 se shaam 5:00 tak. Ravivar ko band rehta hai."
+    },
+    grievance: {
+      kw: ["complaint","grievance","shikayat","problem","issue","dikkat","pareshani","escalate","not happy"],
+      en: "Sorry to hear that. You can email <a href='mailto:{email}'>{email}</a> or call {phone}. Our <b>Grievance Policy</b> and <b>Investor Charter</b> are available on the website. Would you like us to call you back?",
+      hi: "Asuvidha ke liye khed hai. Aap <a href='mailto:{email}'>{email}</a> par mail ya {phone} par call kar sakte hain. <b>Grievance Policy</b> aur <b>Investor Charter</b> website par available hain. Kya hum aapko call karein?",
+      chips: ["callback"]
+    },
+    closure: {
+      kw: ["close account","account closure","account close","account band","closure","band karna","delete account"],
+      en: "For closing your account, see <b>Account Closure</b> on the website, or contact support at <a href='mailto:{email}'>{email}</a>. Clear any pending dues and holdings first.",
+      hi: "Account band karne ke liye website par <b>Account Closure</b> dekhiye ya <a href='mailto:{email}'>{email}</a> par sampark karein. Pehle pending dues aur holdings clear kar lein."
+    },
+    fraud: {
+      kw: ["fraud","scam","fake","dhokha","safe","secure","phishing","otp","cheating","suspicious"],
+      en: "Stay safe: never share your OTP, password or PIN with anyone, and trade only through official Stockology apps and website. See <b>Fraud Protection</b> on our website. Report suspicious calls to {phone}.",
+      hi: "Surakshit rahiye: OTP, password ya PIN kisi se share na karein aur sirf official Stockology app/website se trade karein. Website par <b>Fraud Protection</b> dekhiye. Sandigdh call ho to {phone} par batayein."
+    },
+    partner: {
+      kw: ["partner","franchise","sub broker","subbroker","authorised person","authorized person","business opportunity","become partner","earn"],
+      en: "Interested in partnering with us? See the <b>Partner</b> page under Services on our website, or share your details and we'll call you.",
+      hi: "Hamare saath partner banna chahte hain? Website par Services ke andar <b>Partner</b> page dekhiye, ya apni details chhodiye, hum aapko call karenge.",
+      chips: ["callback"]
+    },
+    risk: {
+      kw: ["risk","loss","nuksan","f&o loss","guarantee","guaranteed","sure profit","safe returns"],
+      en: "Investments in securities markets are subject to market risk and returns are never guaranteed. A SEBI study found that about 9 in 10 individual F&O traders lose money. Please trade carefully and only with money you can afford to risk.",
+      hi: "Securities market mein investment par market risk hota hai aur returns ki guarantee nahi hoti. SEBI ke ek study ke anusaar lagbhag 10 mein se 9 individual F&amp;O traders ko nuksan hota hai. Soch-samajh kar aur sirf utna hi paisa lagaiye jitna risk le sakte hain."
+    },
+    advice: {
+      kw: ["which stock","kaunsa stock","kaun sa share","konsa share","tip","tips","recommend","target","buy or sell","kya kharidu","kya buy","best stock","multibagger","price target"],
+      en: "I'm not able to give stock tips or investment advice. For personalised guidance, please speak to a SEBI-registered advisor. I can help with account opening, services, apps and support.",
+      hi: "Main stock tips ya investment advice nahi de sakta. Personal salah ke liye kisi SEBI-registered advisor se baat karein. Main account opening, services, app aur support mein madad kar sakta hoon.",
+      chips: ["demat","services"]
+    },
+    human: {
+      kw: ["agent","human","representative","executive","talk to","baat karni","callback","call me","call back","mujhe call"],
+      en: "Sure, I'll arrange a callback. Please share your name and phone number.",
+      hi: "Zaroor, main callback arrange kar deta hoon. Kripya apna naam aur phone number bataiye.",
+      form: true
+    },
+    thanks: {
+      kw: ["thanks","thank you","thx","shukriya","dhanyavad","ok thanks","theek hai"],
+      en: "You're welcome! Anything else I can help with?",
+      hi: "Aapka swagat hai! Kuch aur madad chahiye?"
+    }
+  };
+
+  var CHIP_LABELS = {
+    demat:{en:"Open demat account",hi:"Demat account kholna"},
+    brokerage:{en:"Brokerage charges",hi:"Brokerage charges"},
+    services:{en:"Services",hi:"Services"},
+    contact:{en:"Contact us",hi:"Sampark"},
+    ipo:{en:"Apply for IPO",hi:"IPO apply"},
+    sip:{en:"SIP",hi:"SIP"},
+    callback:{en:"Request callback",hi:"Callback chahiye"},
+    app:{en:"Download app",hi:"App download"},
+    report:{en:"I have a problem",hi:"Mujhe problem hai"},
+    lang_hi:{en:"हिन्दी",hi:"हिन्दी"},
+    lang_en:{en:"English",hi:"English"},
+    solved:{en:"Yes, solved",hi:"Haan, solve ho gaya"},
+    unsolved:{en:"No, talk to an agent",hi:"Nahi, agent se baat karein"}
+  };
+  var CHIP_INTENT = { callback:"human" };
+
+  var UI = {
+    welcome:{en:"Hi! I'm the Stockology assistant. Ask me about opening an account, services, IPOs, app or support.",
+             hi:"Namaste! Main Stockology assistant hoon. Account kholna, services, IPO, app ya support ke baare mein poochhiye."},
+    fallback:{en:"I'm not sure I understood. You can try one of these, or I can arrange a callback from our team.",
+              hi:"Mujhe theek se samajh nahi aaya. Aap neeche se koi option chun sakte hain, ya main hamari team se callback arrange kar sakta hoon."},
+    ph:{en:"Type your question...",hi:"Apna sawal likhiye..."},
+    name:{en:"Your name",hi:"Aapka naam"}, phone:{en:"Mobile number (10 digits)",hi:"Mobile number (10 digit)"},
+    submit:{en:"Request callback",hi:"Callback maangein"},
+    badphone:{en:"Please enter a valid 10-digit mobile number.",hi:"Kripya sahi 10 digit ka mobile number daalein."},
+    done:{en:"Thank you! Our team will call you during working hours.",hi:"Dhanyavad! Hamari team working hours mein aapko call karegi."},
+    disc:{en:"This assistant gives general information only, not investment advice. Investments in securities markets are subject to market risk.",
+          hi:"Ye assistant sirf general jaankari deta hai, investment advice nahi. Securities market mein investment par market risk hota hai."}
+  };
+
+  /* ================= ENGINE ================= */
+  var lang = CONFIG.defaultLang;
+  var $ = function (id) { return document.getElementById(id); };
+  var body = $("sk-body"), input = $("sk-in");
+  var HINGLISH = ["kya","kaise","hai","hain","mujhe","karna","chahiye","kholna","nahi","mera","meri","aap","kitna","kab","kahan","batao","bataiye","karo","kar","ho","raha","rahi","paisa","wala"];
+
+  function fill(s) {
+    return s.replace(/\{(\w+)\}/g, function (_, k) { return CONFIG[k] || ""; });
+  }
+  function esc(t) { var d = document.createElement("div"); d.textContent = t; return d.innerHTML; }
+  function scroll() { body.scrollTop = body.scrollHeight; }
+
+  function addMsg(html, who) {
+    var m = document.createElement("div");
+    m.className = "sk-m " + (who === "u" ? "sk-usr" : "sk-bot");
+    m.innerHTML = html;
+    body.appendChild(m); scroll(); return m;
+  }
+  function addChips(keys) {
+    removeChips();
+    var w = document.createElement("div"); w.className = "sk-chips"; w.id = "sk-chips";
+    keys.forEach(function (k) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "sk-chip"; b.textContent = CHIP_LABELS[k][lang];
+      b.onclick = function () {
+        addMsg(esc(CHIP_LABELS[k][lang]), "u");
+        if (API !== null && CHIP_Q[k]) { logT("user", CHIP_Q[k][lang]); apiChat(CHIP_Q[k][lang]); }
+        else respond(CHIP_INTENT[k] || k);
+      };
+      w.appendChild(b);
+    });
+    body.appendChild(w); scroll();
+  }
+  function removeChips() { var c = $("sk-chips"); if (c) c.remove(); }
+
+  function normalize(t) {
+    return " " + t.toLowerCase().replace(/[^a-z0-9&\u0900-\u097f ]+/g, " ").replace(/\s+/g, " ").trim() + " ";
+  }
+  function detect(text) {
+    var n = normalize(text), best = null, bestScore = 0;
+    Object.keys(KB).forEach(function (id) {
+      var score = 0;
+      KB[id].kw.forEach(function (k) {
+        var kn = k.toLowerCase();
+        var hit = kn.indexOf(" ") > -1 ? n.indexOf(kn) > -1 : n.indexOf(" " + kn + " ") > -1;
+        if (hit) score += kn.indexOf(" ") > -1 ? 3 : 1.5 + Math.min(kn.length, 8) / 16;
+      });
+      if (score > bestScore) { bestScore = score; best = id; }
+    });
+    return best;
+  }
+  function maybeSwitchLang(text) {
+    var words = normalize(text).trim().split(" "), c = 0;
+    words.forEach(function (w) { if (HINGLISH.indexOf(w) > -1) c++; });
+    if (/[\u0900-\u097f]/.test(text) || c >= 1) setLang("hi");
+  }
+  function setLang(l) {
+    lang = l;
+    $("sk-lang").textContent = l === "hi" ? "English" : "हिन्दी";
+    input.placeholder = UI.ph[l];
+    document.querySelector(".sk-disc").textContent = UI.disc[l];
+  }
+
+  function botSay(html, then) {
+    var t = addMsg('<span class="sk-typing"><i></i><i></i><i></i></span>', "b");
+    t.className += " sk-typing";
+    setTimeout(function () { t.className = "sk-m sk-bot"; t.innerHTML = html; scroll(); logT("bot", html); if (then) then(); }, 450);
+  }
+
+  function respond(id) {
+    removeChips();
+    if (id === "solved") { currentIssue = null; botSay(T("thanksSolved"), function () { addChips(["demat","services","contact"]); }); return; }
+    if (id === "unsolved") { botSay(T("escalateUnsolved"), showForm); return; }
+    if (id === "report") { botSay(T("describe")); return; }
+    if (id === "lang_hi" || id === "lang_en") {
+      setLang(id === "lang_hi" ? "hi" : "en");
+      botSay(UI.welcome[lang], function () { addChips(["demat","services","report","contact"]); });
+      return;
+    }
+    if (!id) {
+      botSay(UI.fallback[lang], function () { addChips(["demat","brokerage","services","callback"]); });
+      return;
+    }
+    var e = KB[id];
+    botSay(fill(e[lang]), function () {
+      if (e.form) showForm();
+      else if (e.chips) addChips(e.chips);
+    });
+  }
+
+  function send(text) {
+    text = text.trim(); if (!text) return;
+    addMsg(esc(text), "u"); logT("user", text); if (API === null) maybeSwitchLang(text);
+    if (API !== null) apiChat(text); else triage(text);
+  }
+
+  /* ================= TICKET WORKFLOW =================
+     1) Urgent keywords  -> seedha agent (High priority)
+     2) Known issue match -> solution steps -> "Solved?"  Yes: close | No: agent
+     3) Problem words, no known fix (NEW issue) -> ticket + agent
+     4) Baaki sab -> normal FAQ                                     */
+  var transcript = [], currentIssue = null;
+  function logT(who, txt) {
+    var d = document.createElement("div"); d.innerHTML = txt;
+    transcript.push({ who: who, text: (d.textContent || "").slice(0, 500), at: new Date().toISOString() });
+    if (transcript.length > 40) transcript.shift();
+  }
+
+  var UI2 = {
+    describe:{en:"Sure. Please describe your problem in one or two lines (for example: withdrawal pending, order rejected, cannot login).",
+              hi:"Zaroor. Apni problem ek-do line mein likhiye (jaise: withdrawal pending, order reject, login nahi ho raha)."},
+    solIntro:{en:"I found a known fix for this: <b>{title}</b>", hi:"Is problem ka ek known solution mila: <b>{title}</b>"},
+    solAsk:{en:"Did this solve your problem?", hi:"Kya isse aapki problem solve hui?"},
+    newIssue:{en:"This looks like a new issue I don't have a ready fix for. I'll create a support ticket and connect you with an agent. Please share your details.",
+              hi:"Ye ek naya issue lag raha hai jiska mere paas ready solution nahi hai. Main support ticket bana kar aapko agent se connect karta hoon. Kripya apni details dein."},
+    urgent:{en:"This looks urgent, so I'm skipping self-help steps and connecting you with an agent right away. For immediate help, call {phone}. Please share your details.",
+            hi:"Ye urgent lag raha hai, isliye main seedha agent se connect kar raha hoon. Turant madad ke liye {phone} par call karein. Kripya apni details dein."},
+    escalateUnsolved:{en:"Sorry that didn't help. Let me connect you with an agent. Please share your details.",
+                      hi:"Khed hai ki isse madad nahi mili. Main aapko agent se connect karta hoon. Kripya apni details dein."},
+    thanksSolved:{en:"Glad it's sorted! Anything else I can help with?", hi:"Badhiya, problem solve ho gayi! Kuch aur madad chahiye?"},
+    name:{en:"Your name",hi:"Aapka naam"}, phone:{en:"Mobile number (10 digits)",hi:"Mobile number (10 digit)"},
+    submit:{en:"Create ticket",hi:"Ticket banayein"},
+    badphone:{en:"Please enter a valid 10-digit mobile number.",hi:"Kripya sahi 10 digit ka mobile number daalein."},
+    done:{en:"Ticket <b>{id}</b> created.<br>Category: {cat} | Priority: {pri}<br>",hi:"Ticket <b>{id}</b> ban gaya hai.<br>Category: {cat} | Priority: {pri}<br>"},
+    open:{en:"An agent has been alerted and will call you shortly.",hi:"Agent ko alert bhej diya gaya hai, wo jaldi aapko call karenge."},
+    closed:{en:"Our office is closed right now. An agent will call you when we reopen (Mon-Fri 8:30 am-7 pm, Sat 10 am-5 pm).",
+            hi:"Abhi office band hai. Khulte hi agent aapko call karenge (Somvar-Shukravar 8:30 se 7 baje, Shanivar 10 se 5 baje)."},
+    live:{en:"Chat with an agent now",hi:"Agent se abhi chat karein"}
+  };
+  function T(k) { return fill(UI2[k][lang]); }
+
+  var URGENT = ["fraud","hacked","hack","unauthorized","unauthorised","not me","scam","money deducted","amount deducted","paisa kat","paise kat","paisa deduct","chori","urgent","emergency","position stuck","square off nahi","cheated","dhokha"];
+  var PROBLEM = ["not working","nahi chal","nahi aa","nahi ho","nahi mila","nahi dikh","error","failed","fail","problem","issue","dikkat","pareshani","stuck","rejected","reject","crash","hang","glitch","kharab","galat","wrong","not received","not showing","pending","delay","late","unable","cannot","can t","not able","complaint","shikayat"];
+
+  var ISSUES = [
+    { id:"login", cat:"App & Login", kw:["login","log in","sign in","password","forgot password","pin","locked","password bhul","password bhool","login nahi"],
+      title:{en:"Login / password problem",hi:"Login / password ki problem"},
+      steps:{en:["Tap <b>Forgot Password</b> on the login screen and reset it using your registered mobile/email.","Check that your client ID is typed correctly (no extra spaces).","Update the app to the latest version, or clear its cache.","If it still fails, try the web dashboard."],
+             hi:["Login screen par <b>Forgot Password</b> dabakar registered mobile/email se password reset karein.","Client ID sahi likha hai ya nahi check karein (extra space na ho).","App ko latest version par update karein ya cache clear karein.","Phir bhi na ho to web dashboard se try karein."]} },
+    { id:"otp", cat:"App & Login", kw:["otp","verification code","sms code","otp nahi","otp not received"],
+      title:{en:"OTP not received",hi:"OTP nahi aa raha"},
+      steps:{en:["Make sure your mobile has network and the number is the one registered with your account.","Wait a minute, then tap <b>Resend OTP</b> once (repeated taps can delay it).","Check SMS spam/DND-blocked folders.","Restart the phone and try again."],
+             hi:["Mobile mein network ho aur wahi number ho jo account mein registered hai.","Ek minute ruk kar <b>Resend OTP</b> ek hi baar dabayein (baar-baar dabane se der hoti hai).","SMS ka spam / DND blocked folder check karein.","Phone restart karke dobara try karein."]} },
+    { id:"app", cat:"App & Login", kw:["app crash","crash","not opening","app nahi khul","freeze","app not working","app error","blank screen","app slow","hang"],
+      title:{en:"App crashing / not opening",hi:"App crash ho raha / khul nahi raha"},
+      steps:{en:["Force-close the app and reopen it.","Update to the latest version from Play Store / App Store.","Clear the app cache (or reinstall the app).","Meanwhile, you can trade from the web dashboard."],
+             hi:["App ko force-close karke dobara kholein.","Play Store / App Store se latest version par update karein.","App ka cache clear karein (ya reinstall karein).","Tab tak aap web dashboard se trade kar sakte hain."]} },
+    { id:"fundadd", cat:"Funds", kw:["money not reflecting","fund not added","paisa nahi aaya","amount not credited","balance not updated","fund not reflect","added money","paise add nahi","payment not reflecting","funds not showing"],
+      title:{en:"Added funds not reflecting",hi:"Add kiye hue paise reflect nahi hue"},
+      steps:{en:["Confirm the payment succeeded in your bank/UPI app and note the UTR / reference number.","Payments must come from the bank account linked to your trading account.","Allow some time for bank settlement and refresh the app.","If it still isn't visible, share the UTR with our agent."],
+             hi:["Bank/UPI app mein payment successful hai ya nahi dekhein aur UTR / reference number note karein.","Payment usi bank account se honi chahiye jo aapke trading account se linked hai.","Bank settlement mein thoda samay lagta hai, app refresh karein.","Phir bhi na dikhe to UTR number agent ko batayein."]} },
+    { id:"withdraw", cat:"Funds", kw:["withdraw","withdrawal","payout","paise nikalna","paisa nikalna","withdraw nahi","payout nahi","payout delay","withdrawal pending"],
+      title:{en:"Withdrawal / payout query",hi:"Withdrawal / payout ki query"},
+      steps:{en:["Raise the request from the <b>Fund Transfer</b> section.","Only your available, settled balance can be withdrawn (sale proceeds take time to settle).","Confirm that your bank account is linked and verified.","Requests placed after the cut-off are processed on the next working day."],
+             hi:["<b>Fund Transfer</b> section se withdrawal request daalein.","Sirf available aur settled balance nikal sakte hain (share bechne ke paise settle hone mein samay lete hain).","Check karein ki bank account linked aur verified hai.","Cut-off ke baad ki request agle working day process hoti hai."]} },
+    { id:"order", cat:"Trading", kw:["order rejected","order reject","order failed","order not executed","order pending","insufficient","margin","order place nahi","order nahi"],
+      title:{en:"Order rejected / not executed",hi:"Order reject / execute nahi hua"},
+      steps:{en:["Open the order book and read the <b>rejection reason</b>.","Check available funds / margin for the order.","Check market hours and that the price is within the allowed range (circuit limits).","Verify quantity (lot size) and price tick, then place it again."],
+             hi:["Order book kholkar <b>rejection reason</b> padhein.","Order ke liye available funds / margin check karein.","Market ka samay aur price allowed range (circuit limit) mein hai ya nahi dekhein.","Quantity (lot size) aur price tick sahi karke dobara order daalein."]} },
+    { id:"ipo", cat:"IPO", kw:["ipo mandate","upi mandate","mandate","ipo apply nahi","ipo failed","ipo application","ipo error"],
+      title:{en:"IPO application / UPI mandate",hi:"IPO application / UPI mandate"},
+      steps:{en:["Open your UPI app and <b>approve the mandate</b> request before it expires.","Check that the UPI ID is correct and linked to your bank.","Bid within the price band and in valid lot sizes.","Apply before the IPO's closing time."],
+             hi:["Apne UPI app mein jaakar mandate request <b>expire hone se pehle approve</b> karein.","UPI ID sahi hai aur bank se linked hai ya nahi check karein.","Price band ke andar aur sahi lot size mein bid karein.","IPO band hone se pehle apply karein."]} },
+    { id:"kyc", cat:"Account & KYC", kw:["kyc pending","account not active","activation","account activate","demat status","account status","kyc rejected","account open nahi hua","account kab"],
+      title:{en:"Account opening / KYC status",hi:"Account opening / KYC status"},
+      steps:{en:["Check your email/SMS for any pending or rejected document request.","Make sure e-sign and verification steps are completed.","Check that your PAN, Aadhaar and bank details match exactly.","If everything is done, an agent can check the status for you."],
+             hi:["Email/SMS mein pending ya reject document ka message check karein.","E-sign aur verification ke steps poore hone chahiye.","PAN, Aadhaar aur bank details bilkul match karni chahiye.","Sab ho chuka ho to agent aapka status check kar denge."]} },
+    { id:"statement", cat:"Reports", kw:["statement","ledger","contract note","holding statement","pnl","p&l","tax report","report download","brokerage bill","downloads"],
+      title:{en:"Statements / contract notes / reports",hi:"Statement / contract note / reports"},
+      steps:{en:["Log in to the web dashboard or app and open <b>Reports</b>, or see the <b>Downloads Center</b> on our website.","Contract notes are emailed to your registered email, so check the spam folder too.","Pick the correct financial year / date range before downloading."],
+             hi:["Web dashboard ya app mein login karke <b>Reports</b> kholein, ya website ka <b>Downloads Center</b> dekhein.","Contract note registered email par aata hai, spam folder bhi dekhein.","Download se pehle sahi financial year / date range chunein."]} }
+  ];
+
+  function hasAny(n, list) {
+    for (var i = 0; i < list.length; i++) if (n.indexOf(list[i].indexOf(" ") > -1 ? list[i] : " " + list[i] + " ") > -1) return true;
+    return false;
+  }
+  function matchIssue(n) {
+    var best = null, bs = 0;
+    ISSUES.forEach(function (it) {
+      var sc = 0;
+      it.kw.forEach(function (k) {
+        var hit = k.indexOf(" ") > -1 ? n.indexOf(k) > -1 : n.indexOf(" " + k + " ") > -1;
+        if (hit) sc += k.indexOf(" ") > -1 ? 3 : 1.5;
+      });
+      if (sc > bs) { bs = sc; best = it; }
+    });
+    return bs >= 1.5 ? best : null;
+  }
+  function guessCategory(n) {
+    if (hasAny(n, ["login","otp","app","password"])) return "App & Login";
+    if (hasAny(n, ["fund","withdraw","payout","paisa","paise","money","payment","upi"])) return "Funds";
+    if (hasAny(n, ["order","trade","buy","sell","margin","position"])) return "Trading";
+    if (hasAny(n, ["kyc","demat","account","activation"])) return "Account & KYC";
+    if (hasAny(n, ["ipo"])) return "IPO";
+    return "Other";
+  }
+
+  function triage(text) {
+    var n = normalize(text);
+    var urgent = hasAny(n, URGENT), issue = matchIssue(n), problem = hasAny(n, PROBLEM);
+    if (urgent) {
+      currentIssue = { category: issue ? issue.cat : guessCategory(n), priority: "High", summary: text, type: "urgent" };
+      removeChips(); botSay(T("urgent"), showForm); return;
+    }
+    if (issue) {
+      currentIssue = { category: issue.cat, priority: "Normal", summary: text, type: "known", issueId: issue.id };
+      var steps = "<ol style='margin:6px 0 6px 18px;padding:0'>" + issue.steps[lang].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol>";
+      removeChips();
+      botSay(UI2.solIntro[lang].replace("{title}", issue.title[lang]) + steps + "<b>" + UI2.solAsk[lang] + "</b>", function () { addChips(["solved","unsolved"]); });
+      return;
+    }
+    var faq = detect(text);
+    if (problem && ["advice","human","thanks","greet","risk","closure","partner"].indexOf(faq) === -1) {
+      currentIssue = { category: guessCategory(n), priority: "Normal", summary: text, type: "new" };
+      removeChips(); botSay(T("newIssue"), showForm); return;
+    }
+    respond(faq);
+  }
+
+  function ticketId() {
+    var d = new Date(), pad = function (x) { return ("0" + x).slice(-2); };
+    var r = Math.random().toString(36).replace(/[^a-z0-9]/g, "").slice(0, 4).toUpperCase();
+    return "SK" + String(d.getFullYear()).slice(2) + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + r;
+  }
+  function inHours() {
+    var d = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+    var day = d.getDay(), m = d.getHours() * 60 + d.getMinutes();
+    if (day >= 1 && day <= 5) return m >= 510 && m < 1140;
+    if (day === 6) return m >= 600 && m < 1020;
+    return false;
+  }
+
+  function showForm() {
+    var issue = currentIssue || { category: "Callback request", priority: "Normal", summary: "Customer asked for a callback", type: "callback" };
+    var f = document.createElement("form"); f.className = "sk-form";
+    f.innerHTML = '<input name="n" placeholder="' + UI2.name[lang] + '" required maxlength="60">' +
+                  '<input name="p" placeholder="' + UI2.phone[lang] + '" required inputmode="numeric" maxlength="10">' +
+                  '<button type="submit">' + UI2.submit[lang] + '</button>';
+    f.onsubmit = function (ev) {
+      ev.preventDefault();
+      var name = f.n.value.trim(), phone = f.p.value.replace(/\D/g, "");
+      if (!/^[6-9]\d{9}$/.test(phone)) { addMsg(UI2.badphone[lang], "b"); return; }
+      var id = ticketId();
+      var ticket = { ticketId: id, status: "open", category: issue.category, priority: issue.priority, type: issue.type,
+                     summary: issue.summary, knownIssueTried: issue.issueId || null, name: name, phone: phone,
+                     language: lang, channel: "web-chatbot", createdAt: new Date().toISOString(), transcript: transcript.slice() };
+      f.remove(); addMsg(esc(name) + " - " + esc(phone), "u");
+      function finish(tid, open) {
+        var msg = UI2.done[lang].replace("{id}", tid).replace("{cat}", issue.category).replace("{pri}", issue.priority) +
+                  (open ? UI2.open[lang] : UI2.closed[lang]);
+        if (CONFIG.liveAgentUrl) msg += "<br><a href='" + CONFIG.liveAgentUrl + "' target='_blank' rel='noopener'>" + UI2.live[lang] + "</a>";
+        currentIssue = null;
+        botSay(msg);
+      }
+      if (API !== null) {
+        fetch(API + "/ticket", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: SID, name: name, phone: phone, category: issue.category, priority: issue.priority, summary: issue.summary, lang: lang }) })
+          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+          .then(function (d) { finish(d.ticketId, d.inHours); })
+          .catch(function () { botSay(TFAIL[lang].replace("{phone}", CONFIG.phone).replace("{email}", CONFIG.email)); });
+      } else {
+        if (CONFIG.ticketWebhook) {
+          fetch(CONFIG.ticketWebhook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ticket) }).catch(function () {});
+        } else { console.log("TICKET (demo, not saved):", ticket); }
+        finish(id, inHours());
+      }
+    };
+    body.appendChild(f); scroll();
+  }
+
+  /* ================= BACKEND (LLM + RAG) =================
+     API === null  -> no backend: the rule-based flow above is used (file:// preview).
+     On a real site set  window.STOCKOLOGY_API = "https://your-backend.example.com"  BEFORE this script. */
+  var API = (typeof window.STOCKOLOGY_API !== "undefined") ? window.STOCKOLOGY_API : (location.protocol.indexOf("http") === 0 ? "" : null);
+  var SID = "s" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+  var SRC = { en: "Source", hi: "स्रोत" };
+  var TFAIL = { en: "Sorry, I couldn't create the ticket right now. Please call {phone} or email {email}.",
+                hi: "क्षमा करें, अभी टिकट नहीं बन सका। कृपया {phone} पर कॉल करें या {email} पर ईमेल करें।" };
+  var CHIP_Q = {
+    demat:{en:"How do I open a demat account?",hi:"डीमैट अकाउंट कैसे खोलें?"},
+    brokerage:{en:"What are the brokerage charges?",hi:"ब्रोकरेज चार्ज कितने हैं?"},
+    services:{en:"What services do you offer?",hi:"आप कौन सी सर्विसेज़ देते हैं?"},
+    contact:{en:"How can I contact you?",hi:"आपसे संपर्क कैसे करें?"},
+    ipo:{en:"How do I apply for an IPO?",hi:"IPO के लिए अप्लाई कैसे करें?"},
+    sip:{en:"Do you offer SIP?",hi:"क्या आप SIP देते हैं?"},
+    app:{en:"How do I download the app?",hi:"ऐप कैसे डाउनलोड करें?"}
+  };
+  function fmt(t) {
+    return esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>")
+      .replace(/(https?:\/\/[^\s<)'"]+)/g, "<a href='$1' target='_blank' rel='noopener'>$1</a>");
+  }
+  function apiChat(text) {
+    removeChips();
+    var t = addMsg('<span class="sk-typing"><i></i><i></i><i></i></span>', "b"); t.className += " sk-typing";
+    fetch(API + "/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: SID, message: text.slice(0, 500), lang: lang }) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) {
+        var html = fmt(d.reply);
+        if (d.sources && d.sources.length) {
+          html += "<div style='margin-top:6px;font-size:11px;color:#64748b'>" + SRC[lang] + ": " +
+            d.sources.map(function (x) { return "<a href='" + x.url + "' target='_blank' rel='noopener'>" + esc(x.title) + "</a>"; }).join(" &middot; ") + "</div>";
+        }
+        var issue = { category: d.category, priority: d.priority, summary: d.summary || text, type: "llm" };
+        if (d.action === "solution_check") html += "<br><b>" + UI2.solAsk[lang] + "</b>";
+        t.className = "sk-m sk-bot"; t.innerHTML = html; scroll(); logT("bot", html);
+        if (d.action === "escalate") { currentIssue = issue; showForm(); }
+        else if (d.action === "solution_check") { currentIssue = issue; addChips(["solved", "unsolved"]); }
+        else if (d.action === "offer_agent") { currentIssue = issue; addChips(["callback", "contact"]); }
+      })
+      .catch(function () { t.remove(); triage(text); });   // backend down -> rule-based fallback
+  }
+
+  /* ================= WIRING ================= */
+  var started = false;
+  function openChat() {
+    $("sk-win").classList.add("open");
+    if (!started) {
+      started = true;
+      input.placeholder = "Type here / यहाँ लिखें...";
+      document.querySelector(".sk-disc").textContent = "General information only, not investment advice. / सिर्फ सामान्य जानकारी, निवेश सलाह नहीं। Securities market investments are subject to market risk.";
+      botSay("नमस्ते! <b>Stockology Securities</b> में आपका स्वागत है।<br>Welcome to <b>Stockology Securities</b>!", function () {
+        botSay("कृपया अपनी भाषा चुनें।<br>Please choose your language.", function () { addChips(["lang_hi","lang_en"]); });
+      });
+    }
+    input.focus();
+  }
+  $("sk-launch").onclick = function () { $("sk-win").classList.contains("open") ? $("sk-win").classList.remove("open") : openChat(); };
+  $("sk-close").onclick = function () { $("sk-win").classList.remove("open"); };
+  $("sk-lang").onclick = function () { setLang(lang === "hi" ? "en" : "hi"); };
+  $("sk-form").onsubmit = function (e) { e.preventDefault(); var v = input.value; input.value = ""; send(v); };
+})();
+</script>
+</body>
+</html>
